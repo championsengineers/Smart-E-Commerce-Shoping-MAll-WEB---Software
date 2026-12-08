@@ -1,0 +1,455 @@
+{
+  "entities": {
+    "MallConfig": {
+      "title": "MallConfig",
+      "description": "Global storefront and shopping mall configuration.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 140 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 120 },
+        "gstin": { "type": "string", "maxLength": 20 },
+        "gstRatePercent": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "freeDeliveryThreshold": { "type": "number" },
+        "announcementText": { "type": "string", "maxLength": 200 },
+        "heroTitle": { "type": "string", "maxLength": 120 },
+        "heroSubtitle": { "type": "string", "maxLength": 240 },
+        "openingHours": { "type": "string", "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "address", "phone", "gstRatePercent"]
+    },
+    "BirthdayConfig": {
+      "title": "BirthdayConfig",
+      "description": "Configurable birthday month offer settings.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "discountPercent": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 30, "pattern": "^[A-Z0-9_-]+$" },
+        "validityDays": { "type": "number" },
+        "minPurchase": { "type": "number" },
+        "greetingTitle": { "type": "string", "maxLength": 100 },
+        "greetingMessage": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "discountPercent", "couponCode", "validityDays"]
+    },
+    "PaymentGatewayConfig": {
+      "title": "PaymentGatewayConfig",
+      "description": "Merchant UPI and PhonePe gateway configuration (public merchant identifiers only, never secrets).",
+      "type": "object",
+      "properties": {
+        "merchantName": { "type": "string", "maxLength": 80 },
+        "merchantUpiId": { "type": "string", "maxLength": 80 },
+        "phonepeMerchantId": { "type": "string", "maxLength": 80 },
+        "phonepeEnv": { "type": "string", "enum": ["sandbox", "production"] },
+        "upiEnabled": { "type": "boolean" },
+        "cardEnabled": { "type": "boolean" },
+        "codEnabled": { "type": "boolean" },
+        "cashAtStoreEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["merchantName", "merchantUpiId", "phonepeEnv"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Shopping mall department category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "slug": { "type": "string", "maxLength": 64 },
+        "description": { "type": "string", "maxLength": 300 },
+        "bannerImage": { "type": "string", "maxLength": 300 },
+        "subcategories": { "type": "array" },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "slug", "active"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Catalog product item with pricing, inventory, and sales counters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "images": { "type": "array" },
+        "categoryId": { "type": "string", "maxLength": 64 },
+        "subcategory": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "originalPrice": { "type": "number" },
+        "discountPrice": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "quantity": { "type": "number" },
+        "inStock": { "type": "boolean" },
+        "brand": { "type": "string", "maxLength": 80 },
+        "size": { "type": "string", "maxLength": 60 },
+        "color": { "type": "string", "maxLength": 60 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "dateAdded": { "type": "string", "maxLength": 40 },
+        "totalUnitsSold": { "type": "number" },
+        "todaySalesQty": { "type": "number" },
+        "monthlySalesQty": { "type": "number" },
+        "isDemoData": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "categoryId", "originalPrice", "discountPrice", "quantity", "inStock", "brand", "barcode"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile with PII protected to owner and authorized staff.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "dob": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 300 },
+        "role": { "type": "string", "enum": ["customer"] },
+        "birthdayCouponUsedYear": { "type": "number" },
+        "loyaltyPoints": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "role"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Mall staff member and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 140 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin", "store_manager", "sales_manager", "billing_staff", "inventory_manager", "security_staff", "parking_staff", "customer_support"]
+        },
+        "department": { "type": "string", "maxLength": 80 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "role", "active"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer online or physical store order.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "customerEmail": { "type": "string", "maxLength": 140 },
+        "deliveryType": { "type": "string", "enum": ["home_delivery", "in_store_pickup"] },
+        "shippingAddress": { "type": "string", "maxLength": 300 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "gstAmount": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid", "failed", "refunded"] },
+        "orderStatus": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"] },
+        "transactionId": { "type": "string", "maxLength": 100 },
+        "invoiceId": { "type": "string", "maxLength": 64 },
+        "isPosOrder": { "type": "boolean" },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "deliveryType", "totalAmount", "paymentMethod", "paymentStatus", "orderStatus"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "GST billing receipt and verification record.",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string", "maxLength": 40 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 30 },
+        "items": { "type": "array" },
+        "taxableAmount": { "type": "number" },
+        "cgstAmount": { "type": "number" },
+        "sgstAmount": { "type": "number" },
+        "totalGst": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string", "maxLength": 40 },
+        "transactionId": { "type": "string", "maxLength": 100 },
+        "paymentStatus": { "type": "string", "maxLength": 30 },
+        "verificationCode": { "type": "string", "maxLength": 80 },
+        "isPos": { "type": "boolean" },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNumber", "orderId", "userId", "customerName", "totalAmount", "paymentStatus"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Verified payment ledger entry.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 64 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 40 },
+        "providerRef": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["initiated", "verified", "failed", "refunded"] },
+        "verifiedByServer": { "type": "boolean" },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "userId", "amount", "method", "status"]
+    },
+    "Offer": {
+      "title": "Offer",
+      "description": "Promotional discount and coupon offer.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "offerType": { "type": "string", "maxLength": 40 },
+        "couponCode": { "type": "string", "maxLength": 40 },
+        "discountPercent": { "type": "number" },
+        "maxDiscount": { "type": "number" },
+        "minPurchase": { "type": "number" },
+        "categoryId": { "type": "string", "maxLength": 64 },
+        "usageLimit": { "type": "number" },
+        "usedCount": { "type": "number" },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "offerType", "couponCode", "discountPercent", "active"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Product review or mall experience feedback.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 80 },
+        "feedbackType": { "type": "string", "enum": ["product", "shopping", "staff", "cleanliness", "parking", "billing", "complaint"] },
+        "productId": { "type": "string", "maxLength": 64 },
+        "productName": { "type": "string", "maxLength": 140 },
+        "rating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "reviewImageUrl": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["open", "reviewed", "resolved"] },
+        "adminReply": { "type": "string", "maxLength": 600 },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "feedbackType", "rating", "comment", "status"]
+    },
+    "CctvCamera": {
+      "title": "CctvCamera",
+      "description": "Authorized CCTV camera registry and NVR stream status.",
+      "type": "object",
+      "properties": {
+        "cameraCode": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 100 },
+        "section": { "type": "string", "maxLength": 80 },
+        "location": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["online", "offline", "unconfigured"] },
+        "streamProtocol": { "type": "string", "enum": ["hls", "webrtc", "rtsp_gateway", "unconfigured"] },
+        "streamEndpoint": { "type": "string", "maxLength": 300 },
+        "recordingAvailable": { "type": "boolean" },
+        "lastCheckedAt": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cameraCode", "name", "section", "location", "status", "streamProtocol", "recordingAvailable"]
+    },
+    "SecurityLog": {
+      "title": "SecurityLog",
+      "description": "Security and CCTV incident log.",
+      "type": "object",
+      "properties": {
+        "cameraId": { "type": "string", "maxLength": 64 },
+        "cameraName": { "type": "string", "maxLength": 100 },
+        "location": { "type": "string", "maxLength": 140 },
+        "severity": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "incidentTitle": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 600 },
+        "reportedByUid": { "type": "string", "maxLength": 128 },
+        "reportedByName": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["open", "investigating", "resolved"] },
+        "incidentTime": { "type": "string", "maxLength": 50 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cameraId", "location", "severity", "incidentTitle", "reportedByUid", "status"]
+    },
+    "ParkingSlot": {
+      "title": "ParkingSlot",
+      "description": "Physical mall parking slot status.",
+      "type": "object",
+      "properties": {
+        "slotCode": { "type": "string", "maxLength": 20 },
+        "zone": { "type": "string", "maxLength": 60 },
+        "vehicleType": { "type": "string", "enum": ["two_wheeler", "four_wheeler"] },
+        "status": { "type": "string", "enum": ["available", "occupied", "reserved"] },
+        "sensorId": { "type": "string", "maxLength": 60 },
+        "currentTicketId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slotCode", "zone", "vehicleType", "status"]
+    },
+    "ParkingRecord": {
+      "title": "ParkingRecord",
+      "description": "Vehicle entry/exit ticket and parking fee receipt.",
+      "type": "object",
+      "properties": {
+        "ticketCode": { "type": "string", "maxLength": 40 },
+        "slotId": { "type": "string", "maxLength": 64 },
+        "slotCode": { "type": "string", "maxLength": 20 },
+        "vehicleNumber": { "type": "string", "maxLength": 30 },
+        "vehicleType": { "type": "string", "enum": ["two_wheeler", "four_wheeler"] },
+        "entryTime": { "type": "string", "maxLength": 50 },
+        "exitTime": { "type": "string", "maxLength": 50 },
+        "feeAmount": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "status": { "type": "string", "enum": ["parked", "exited"] },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketCode", "slotId", "slotCode", "vehicleNumber", "vehicleType", "entryTime", "status"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Mall operational expense entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 30 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "isDemoData": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "expenseDate", "recordedByUid"]
+    },
+    "StaffLog": {
+      "title": "StaffLog",
+      "description": "Staff audit activity log.",
+      "type": "object",
+      "properties": {
+        "staffUid": { "type": "string", "maxLength": 128 },
+        "staffEmail": { "type": "string", "maxLength": 140 },
+        "role": { "type": "string", "maxLength": 40 },
+        "action": { "type": "string", "maxLength": 120 },
+        "module": { "type": "string", "maxLength": 60 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["staffUid", "role", "action", "module"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System and customer notification.",
+      "type": "object",
+      "properties": {
+        "targetUserId": { "type": "string", "maxLength": 128 },
+        "targetRole": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 300 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "title", "message", "read"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MallConfig" },
+      "description": "Mall, birthday, and payment gateway public configuration documents."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Shopping mall department categories."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Product catalog and inventory items."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile documents containing PII."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Mall staff accounts and role assignments."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer online and in-store POS orders."
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "GST billing receipts and verification codes."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Payment verification and transaction records."
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/Offer" },
+      "description": "Promotional deals and coupon codes."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Product reviews and mall experience feedback."
+    },
+    "/cctv_cameras/{cameraId}": {
+      "schema": { "$ref": "#/entities/CctvCamera" },
+      "description": "Authorized CCTV camera registry and status."
+    },
+    "/security_logs/{logId}": {
+      "schema": { "$ref": "#/entities/SecurityLog" },
+      "description": "Security incident records."
+    },
+    "/parking_slots/{slotId}": {
+      "schema": { "$ref": "#/entities/ParkingSlot" },
+      "description": "Parking slots with availability status."
+    },
+    "/parking_records/{recordId}": {
+      "schema": { "$ref": "#/entities/ParkingRecord" },
+      "description": "Vehicle entry/exit records and QR parking tickets."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Mall operating expenses."
+    },
+    "/staff_logs/{logId}": {
+      "schema": { "$ref": "#/entities/StaffLog" },
+      "description": "Staff activity audit logs."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Real-time notifications for orders, stock, parking, and CCTV."
+    }
+  }
+}

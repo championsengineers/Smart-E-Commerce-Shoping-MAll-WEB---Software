@@ -1,0 +1,499 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'sagarsahuboss4567@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function hasStaffDoc() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/staff/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.active == true;
+    }
+
+    function staffRole() {
+      return get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role;
+    }
+
+    function isSuperOrManager() {
+      return isAdmin() || (hasStaffDoc() && staffRole() in ['super_admin', 'store_manager']);
+    }
+
+    function isSalesStaff() {
+      return isSuperOrManager() || (hasStaffDoc() && staffRole() in ['sales_manager', 'billing_staff']);
+    }
+
+    function isInventoryStaff() {
+      return isSuperOrManager() || (hasStaffDoc() && staffRole() == 'inventory_manager');
+    }
+
+    function isSecurityStaff() {
+      return isSuperOrManager() || (hasStaffDoc() && staffRole() == 'security_staff');
+    }
+
+    function isParkingStaff() {
+      return isSuperOrManager() || (hasStaffDoc() && staffRole() == 'parking_staff');
+    }
+
+    function isSupportStaff() {
+      return isSuperOrManager() || (hasStaffDoc() && staffRole() == 'customer_support');
+    }
+
+    function isAnyStaff() {
+      return isAdmin() || hasStaffDoc();
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'role']) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'dob', 'gender', 'address',
+          'role', 'birthdayCouponUsedYear', 'loyaltyPoints', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid == uid &&
+        isValidString(data.fullName, 1, 100) &&
+        isValidString(data.email, 3, 140) &&
+        data.role == 'customer' &&
+        (!('phone' in data) || isValidString(data.phone, 0, 30)) &&
+        (!('dob' in data) || isValidString(data.dob, 0, 20)) &&
+        (!('gender' in data) || isValidString(data.gender, 0, 30)) &&
+        (!('address' in data) || isValidString(data.address, 0, 300)) &&
+        (!('birthdayCouponUsedYear' in data) || data.birthdayCouponUsedYear is number) &&
+        (!('loyaltyPoints' in data) || data.loyaltyPoints is number);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().size() <= 20;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'categoryId', 'originalPrice', 'discountPrice',
+          'quantity', 'inStock', 'brand', 'barcode'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'images', 'categoryId', 'subcategory', 'description',
+          'originalPrice', 'discountPrice', 'discountPercent', 'quantity',
+          'inStock', 'brand', 'size', 'color', 'rating', 'reviewCount',
+          'barcode', 'dateAdded', 'totalUnitsSold', 'todaySalesQty',
+          'monthlySalesQty', 'isDemoData', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 64) &&
+        isValidString(data.name, 1, 140) &&
+        isValidString(data.categoryId, 1, 64) &&
+        data.originalPrice is number && data.originalPrice >= 0 &&
+        data.discountPrice is number && data.discountPrice >= 0 &&
+        data.quantity is number && data.quantity >= 0 &&
+        data.inStock is bool &&
+        isValidString(data.brand, 1, 80) &&
+        isValidString(data.barcode, 1, 64) &&
+        (!('description' in data) || isValidString(data.description, 0, 1000)) &&
+        (!('images' in data) || (data.images is list && data.images.size() <= 6));
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'name', 'slug', 'active']) &&
+        data.keys().hasOnly(['id', 'name', 'slug', 'description', 'bannerImage', 'subcategories', 'sortOrder', 'active']) &&
+        isValidString(data.id, 1, 64) &&
+        isValidString(data.name, 1, 80) &&
+        isValidString(data.slug, 1, 64) &&
+        data.active is bool &&
+        (!('subcategories' in data) || (data.subcategories is list && data.subcategories.size() <= 20));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'customerName', 'deliveryType',
+          'totalAmount', 'paymentMethod', 'paymentStatus', 'orderStatus'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'deliveryType', 'shippingAddress', 'items', 'subtotal', 'discountAmount',
+          'couponCode', 'gstAmount', 'deliveryCharge', 'totalAmount', 'paymentMethod',
+          'paymentStatus', 'orderStatus', 'transactionId', 'invoiceId',
+          'isPosOrder', 'isDemoData', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.orderNumber, 1, 40) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.customerName, 1, 100) &&
+        data.deliveryType in ['home_delivery', 'in_store_pickup'] &&
+        data.totalAmount is number && data.totalAmount >= 0 &&
+        isValidString(data.paymentMethod, 1, 40) &&
+        data.paymentStatus in ['pending', 'paid', 'failed', 'refunded'] &&
+        data.orderStatus in ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'] &&
+        (!('items' in data) || (data.items is list && data.items.size() >= 1 && data.items.size() <= 40));
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['invoiceNumber', 'orderId', 'userId', 'customerName', 'totalAmount', 'paymentStatus']) &&
+        data.keys().hasOnly([
+          'invoiceNumber', 'orderId', 'userId', 'customerName', 'customerPhone',
+          'items', 'taxableAmount', 'cgstAmount', 'sgstAmount', 'totalGst',
+          'discountAmount', 'totalAmount', 'paymentMethod', 'transactionId',
+          'paymentStatus', 'verificationCode', 'isPos', 'isDemoData', 'createdAt'
+        ]) &&
+        isValidString(data.invoiceNumber, 1, 40) &&
+        isValidString(data.orderId, 1, 64) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.customerName, 1, 100) &&
+        data.totalAmount is number && data.totalAmount >= 0;
+    }
+
+    function isValidPaymentRecord(data) {
+      return data.keys().hasAll(['orderId', 'userId', 'amount', 'method', 'status']) &&
+        data.keys().hasOnly([
+          'orderId', 'userId', 'amount', 'method', 'providerRef',
+          'status', 'verifiedByServer', 'isDemoData', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.orderId, 1, 64) &&
+        isValidString(data.userId, 1, 128) &&
+        data.amount is number && data.amount >= 0 &&
+        isValidString(data.method, 1, 40) &&
+        data.status in ['initiated', 'verified', 'failed', 'refunded'];
+    }
+
+    function isValidOffer(data) {
+      return data.keys().hasAll(['title', 'offerType', 'couponCode', 'discountPercent', 'active']) &&
+        data.keys().hasOnly([
+          'title', 'description', 'offerType', 'couponCode', 'discountPercent',
+          'maxDiscount', 'minPurchase', 'categoryId', 'usageLimit', 'usedCount',
+          'startDate', 'endDate', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.couponCode, 1, 40) &&
+        data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 95 &&
+        data.active is bool;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['userId', 'userName', 'feedbackType', 'rating', 'comment', 'status']) &&
+        data.keys().hasOnly([
+          'userId', 'userName', 'feedbackType', 'productId', 'productName',
+          'rating', 'comment', 'reviewImageUrl', 'status', 'adminReply',
+          'isDemoData', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.userId, 1, 128) &&
+        isValidString(data.userName, 1, 80) &&
+        data.feedbackType in ['product', 'shopping', 'staff', 'cleanliness', 'parking', 'billing', 'complaint'] &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        isValidString(data.comment, 1, 1000) &&
+        data.status in ['open', 'reviewed', 'resolved'];
+    }
+
+    function isValidCctv(data) {
+      return data.keys().hasAll(['cameraCode', 'name', 'section', 'location', 'status', 'streamProtocol', 'recordingAvailable']) &&
+        data.keys().hasOnly([
+          'cameraCode', 'name', 'section', 'location', 'status',
+          'streamProtocol', 'streamEndpoint', 'recordingAvailable',
+          'lastCheckedAt', 'updatedAt'
+        ]) &&
+        isValidString(data.cameraCode, 1, 40) &&
+        isValidString(data.name, 1, 100) &&
+        data.status in ['online', 'offline', 'unconfigured'] &&
+        data.streamProtocol in ['hls', 'webrtc', 'rtsp_gateway', 'unconfigured'] &&
+        data.recordingAvailable is bool;
+    }
+
+    function isValidSecurityLog(data) {
+      return data.keys().hasAll(['cameraId', 'location', 'severity', 'incidentTitle', 'reportedByUid', 'status']) &&
+        data.keys().hasOnly([
+          'cameraId', 'cameraName', 'location', 'severity', 'incidentTitle',
+          'description', 'reportedByUid', 'reportedByName', 'status',
+          'incidentTime', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.cameraId, 1, 64) &&
+        isValidString(data.incidentTitle, 1, 140) &&
+        data.severity in ['low', 'medium', 'high', 'critical'] &&
+        data.status in ['open', 'investigating', 'resolved'];
+    }
+
+    function isValidParkingSlot(data) {
+      return data.keys().hasAll(['slotCode', 'zone', 'vehicleType', 'status']) &&
+        data.keys().hasOnly(['slotCode', 'zone', 'vehicleType', 'status', 'sensorId', 'currentTicketId', 'updatedAt']) &&
+        isValidString(data.slotCode, 1, 20) &&
+        isValidString(data.zone, 1, 60) &&
+        data.vehicleType in ['two_wheeler', 'four_wheeler'] &&
+        data.status in ['available', 'occupied', 'reserved'];
+    }
+
+    function isValidParkingRecord(data) {
+      return data.keys().hasAll(['ticketCode', 'slotId', 'slotCode', 'vehicleNumber', 'vehicleType', 'entryTime', 'status']) &&
+        data.keys().hasOnly([
+          'ticketCode', 'slotId', 'slotCode', 'vehicleNumber', 'vehicleType',
+          'entryTime', 'exitTime', 'feeAmount', 'paymentStatus', 'status',
+          'recordedByUid', 'isDemoData', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.ticketCode, 1, 40) &&
+        isValidString(data.vehicleNumber, 2, 30) &&
+        data.vehicleType in ['two_wheeler', 'four_wheeler'] &&
+        data.status in ['parked', 'exited'];
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'expenseDate', 'recordedByUid']) &&
+        data.keys().hasOnly(['title', 'category', 'amount', 'expenseDate', 'notes', 'recordedByUid', 'isDemoData', 'createdAt', 'updatedAt']) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.category, 1, 60) &&
+        data.amount is number && data.amount >= 0 &&
+        isValidString(data.expenseDate, 4, 30);
+    }
+
+    function isValidStaffLog(data) {
+      return data.keys().hasAll(['staffUid', 'role', 'action', 'module']) &&
+        data.keys().hasOnly(['staffUid', 'staffEmail', 'role', 'action', 'module', 'details', 'createdAt']) &&
+        data.staffUid == request.auth.uid &&
+        isValidString(data.action, 1, 120) &&
+        isValidString(data.module, 1, 60);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['type', 'title', 'message', 'read']) &&
+        data.keys().hasOnly(['targetUserId', 'targetRole', 'type', 'title', 'message', 'read', 'createdAt']) &&
+        isValidString(data.type, 1, 40) &&
+        isValidString(data.title, 1, 120) &&
+        isValidString(data.message, 1, 300) &&
+        data.read is bool;
+    }
+
+    match /test/{docId} {
+      allow get: if isValidId(docId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId != 'payment_gateway_config' || isSignedIn());
+      allow list: if isSuperOrManager();
+      allow create, update: if isValidId(settingId) && isSuperOrManager() && isValidSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isValidId(categoryId) && isSuperOrManager() && isValidCategory(incoming());
+      allow delete: if isValidId(categoryId) && isSuperOrManager();
+    }
+
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isValidId(productId) && isInventoryStaff() && isValidProduct(incoming());
+      allow update: if isValidId(productId) && isValidProduct(incoming()) && (
+        isInventoryStaff() ||
+        (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'reviewCount', 'updatedAt']))
+      );
+      allow delete: if isValidId(productId) && isSuperOrManager();
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSupportStaff());
+      allow list: if isSupportStaff();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(incoming(), userId);
+      allow update: if isValidId(userId) && isValidUserProfile(incoming(), userId) && (
+        isSuperOrManager() ||
+        (isOwner(userId) && incoming().role == existing().role && incoming().uid == existing().uid)
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /wishlist/{productId} {
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if isValidId(productId) && isOwner(userId);
+      }
+
+      match /addresses/{addressId} {
+        allow get, list: if isOwner(userId);
+        allow create, update, delete: if isValidId(addressId) && isOwner(userId);
+      }
+    }
+
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId) && (isOwner(staffId) || isSuperOrManager());
+      allow list: if isSuperOrManager();
+      allow create, update: if isValidId(staffId) && isSuperOrManager() &&
+        incoming().keys().hasAll(['id', 'name', 'email', 'role', 'active']) &&
+        incoming().keys().hasOnly(['id', 'uid', 'name', 'email', 'phone', 'role', 'department', 'active', 'createdAt', 'updatedAt']) &&
+        incoming().role in ['super_admin', 'store_manager', 'sales_manager', 'billing_staff', 'inventory_manager', 'security_staff', 'parking_staff', 'customer_support'];
+      allow delete: if isValidId(staffId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isSalesStaff() || isSupportStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isSalesStaff() || isSupportStaff()
+      );
+      allow create: if isValidId(orderId) && isVerifiedUser() && isValidOrder(incoming()) && (
+        isSalesStaff() ||
+        (incoming().userId == request.auth.uid && incoming().paymentStatus == 'pending' && incoming().orderStatus == 'pending')
+      );
+      allow update: if isValidId(orderId) && isVerifiedUser() && isValidOrder(incoming()) && (
+        isSalesStaff() ||
+        (existing().userId == request.auth.uid &&
+         existing().orderStatus == 'pending' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'updatedAt']) &&
+         incoming().orderStatus == 'cancelled') ||
+        (existing().userId == request.auth.uid &&
+         existing().paymentStatus == 'pending' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'orderStatus', 'transactionId', 'invoiceId', 'updatedAt']) &&
+         incoming().paymentStatus in ['paid', 'failed'] &&
+         isValidString(incoming().transactionId, 6, 100))
+      );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isSalesStaff() || isSupportStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isSalesStaff() || isSupportStaff()
+      );
+      allow create: if isValidId(invoiceId) && isVerifiedUser() && isValidInvoice(incoming()) && (
+        isSalesStaff() ||
+        (incoming().userId == request.auth.uid &&
+         exists(/databases/$(database)/documents/orders/$(incoming().orderId)) &&
+         get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.userId == request.auth.uid)
+      );
+      allow update: if isValidId(invoiceId) && isSalesStaff() && isValidInvoice(incoming());
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isVerifiedUser() && (
+        existing().userId == request.auth.uid || isSalesStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.userId == request.auth.uid || isSalesStaff()
+      );
+      allow create: if isValidId(paymentId) && isVerifiedUser() && isValidPaymentRecord(incoming()) && (
+        isSalesStaff() ||
+        (incoming().userId == request.auth.uid && incoming().status == 'initiated' && incoming().verifiedByServer == false)
+      );
+      allow update: if isValidId(paymentId) && isValidPaymentRecord(incoming()) && (
+        isSalesStaff() ||
+        (existing().userId == request.auth.uid &&
+         existing().status == 'initiated' &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'providerRef', 'verifiedByServer', 'updatedAt']) &&
+         incoming().status in ['verified', 'failed'])
+      );
+      allow delete: if false;
+    }
+
+    match /offers/{offerId} {
+      allow get: if isValidId(offerId);
+      allow list: if true;
+      allow create, update: if isValidId(offerId) && isSalesStaff() && isValidOffer(incoming());
+      allow delete: if isValidId(offerId) && isSuperOrManager();
+    }
+
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId);
+      allow list: if true;
+      allow create: if isValidId(feedbackId) && isVerifiedUser() && isValidFeedback(incoming()) &&
+        incoming().userId == request.auth.uid && incoming().status == 'open';
+      allow update: if isValidId(feedbackId) && isValidFeedback(incoming()) && isSupportStaff();
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    match /cctv_cameras/{cameraId} {
+      allow get: if isValidId(cameraId) && isSecurityStaff();
+      allow list: if isSecurityStaff();
+      allow create, update: if isValidId(cameraId) && isSecurityStaff() && isValidCctv(incoming());
+      allow delete: if isValidId(cameraId) && isAdmin();
+    }
+
+    match /security_logs/{logId} {
+      allow get: if isValidId(logId) && isSecurityStaff();
+      allow list: if isSecurityStaff();
+      allow create, update: if isValidId(logId) && isSecurityStaff() && isValidSecurityLog(incoming());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /parking_slots/{slotId} {
+      allow get: if isValidId(slotId);
+      allow list: if true;
+      allow create, update: if isValidId(slotId) && isParkingStaff() && isValidParkingSlot(incoming());
+      allow delete: if isValidId(slotId) && isAdmin();
+    }
+
+    match /parking_records/{recordId} {
+      allow get: if isValidId(recordId) && isParkingStaff();
+      allow list: if isParkingStaff();
+      allow create, update: if isValidId(recordId) && isParkingStaff() && isValidParkingRecord(incoming());
+      allow delete: if isValidId(recordId) && isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isSalesStaff();
+      allow list: if isSalesStaff();
+      allow create, update: if isValidId(expenseId) && isSuperOrManager() && isValidExpense(incoming());
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    match /staff_logs/{logId} {
+      allow get: if isValidId(logId) && isSuperOrManager();
+      allow list: if isSuperOrManager();
+      allow create: if isValidId(logId) && isAnyStaff() && isValidStaffLog(incoming());
+      allow update, delete: if false;
+    }
+
+    match /notifications/{notifId} {
+      allow get: if isValidId(notifId) && isVerifiedUser() && (
+        existing().targetUserId == request.auth.uid || isAnyStaff()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.targetUserId == request.auth.uid || isAnyStaff()
+      );
+      allow create: if isValidId(notifId) && isVerifiedUser() && isValidNotification(incoming());
+      allow update: if isValidId(notifId) && isVerifiedUser() && (
+        existing().targetUserId == request.auth.uid || isAnyStaff()
+      ) && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+  }
+}
